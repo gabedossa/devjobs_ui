@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import LogoBranca from '../img/Logo_Branca.png'
 import Popup from './popup'
@@ -32,9 +32,22 @@ const MoonIcon = ({ className }: { className: string }) => (
   </svg>
 )
 
+const subscribeToTheme = (onChange: () => void) => {
+  window.addEventListener('storage', onChange)
+  return () => window.removeEventListener('storage', onChange)
+}
+
+const getStoredTheme = () => {
+  const saved = localStorage.getItem('theme')
+  if (saved) return saved === 'dark'
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 const Homepage = () => {
-  const [isDark, setIsDark] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const storedDark = useSyncExternalStore(subscribeToTheme, getStoredTheme, () => false)
+  const mounted = useSyncExternalStore(subscribeToTheme, () => true, () => false)
+  const [themeOverride, setThemeOverride] = useState<boolean | null>(null)
+  const isDark = themeOverride ?? storedDark
   const [popupOpen, setPopupOpen] = useState(false)
   const [titleFilter, setTitleFilter] = useState('')
   const [countryFilter, setCountryFilter] = useState('')
@@ -50,19 +63,18 @@ const Homepage = () => {
   const [selectedJob, setSelectedJob] = useState<JobListing | null>(null)
 
   useEffect(() => {
-    const saved = localStorage.getItem('theme')
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    const dark = saved === 'dark' || (!saved && prefersDark)
-    setIsDark(dark)
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    setMounted(true)
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+  }, [isDark])
+
+  const fetchPage = useCallback(async (currentOffset: number) => {
+    const res = await fetch(`/api/jobs?limit=${PAGE_SIZE}&offset=${currentOffset}`)
+    if (!res.ok) throw new Error('Failed to fetch jobs')
+    return res.json()
   }, [])
 
   const fetchJobs = useCallback(async (currentOffset: number, append: boolean) => {
     try {
-      const res = await fetch(`/api/jobs?limit=${PAGE_SIZE}&offset=${currentOffset}`)
-      if (!res.ok) throw new Error('Failed to fetch jobs')
-      const data = await res.json()
+      const data = await fetchPage(currentOffset)
       setAllJobs(prev => append ? [...prev, ...data.jobs] : data.jobs)
       if (!append && data.countries) setAvailableCountries(data.countries)
       setHasMore(currentOffset + PAGE_SIZE < data.total)
@@ -73,16 +85,30 @@ const Homepage = () => {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [])
+  }, [fetchPage])
 
   useEffect(() => {
-    fetchJobs(0, false)
-  }, [fetchJobs])
+    let cancelled = false
+    fetchPage(0)
+      .then(data => {
+        if (cancelled) return
+        setAllJobs(data.jobs)
+        if (data.countries) setAvailableCountries(data.countries)
+        setHasMore(PAGE_SIZE < data.total)
+        setOffset(PAGE_SIZE)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Não foi possível carregar as vagas. Tente novamente.')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [fetchPage])
 
   const toggleTheme = () => {
     const next = !isDark
-    setIsDark(next)
-    document.documentElement.dataset.theme = next ? 'dark' : 'light'
+    setThemeOverride(next)
     localStorage.setItem('theme', next ? 'dark' : 'light')
   }
 
