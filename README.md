@@ -18,7 +18,7 @@
   </a>
 </p>
 <p>
-  <a href="https://SEU-LINK-VERCEL.vercel.app" target="_blank"><b>🚀 Live Demo</b></a>
+  <a href="https://devjobs-ui.vercel.app" target="_blank"><b>🚀 Live Demo</b></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
   <a href="https://github.com/gabedossa/devjobs_ui" target="_blank"><b>📁 Repository</b></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
@@ -187,9 +187,9 @@ devjobs_ui/
 </ul>
 <hr/>
 <h2>🌐 Live Deployment</h2>
-<p>Deployed on <strong>Vercel</strong> with automatic CI/CD on every push to <code>main</code>.</p>
+<p>Deployed on <strong>Vercel</strong>.</p>
 <p align="center">
-  <a href="https://SEU-LINK-VERCEL.vercel.app" target="_blank">
+  <a href="https://devjobs-ui.vercel.app" target="_blank">
     <img src="https://img.shields.io/badge/▶_View_Live_Demo-000000?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" alt="View Live Demo" />
   </a>
 </p>
